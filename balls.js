@@ -24,12 +24,16 @@ const shuffleBalls = (circles) => {
     });
 };
 
+const isMovementOn = (circle) => circle.isTomove;
+
 const moveBalls = (circles) => {
-    for (const circle of circles) {
-        if (circle.isTomove) {
-            circle.x += circle.velocity;
-        }
-    }
+    const balls = circles.filter(isMovementOn);
+    balls.forEach((ball) => (ball.x += ball.velocity));
+    // for (const circle of circles) {
+    //     if (circle.isTomove) {
+    //         circle.x += circle.velocity;
+    //     }
+    // }
 };
 
 const update = (balls) => {

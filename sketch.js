@@ -13,11 +13,7 @@ const createWorld = () => {
             TITLE: "Cup Shuffle",
             FPS: 60,
         },
-        circles: [
-            balls.getBall(150, 300, r.RED),
-            balls.getBall(450, 300, r.GREEN),
-            balls.getBall(750, 300, r.YELLOW),
-        ],
+        noOfCups: 3,
         isShuffleOn: true,
         shuffleCount: 10,
     };
@@ -26,12 +22,21 @@ const createWorld = () => {
 const setup = () => {
     const world = createWorld();
 
-    r.SetTraceLogLevel(r.LOG_NONE);
+    ((world.circles = [
+        balls.getBall(150, 300, r.RED),
+        balls.getBall(450, 300, r.GREEN),
+        balls.getBall(750, 300, r.YELLOW),
+    ]),
+        r.SetTraceLogLevel(r.LOG_NONE));
     r.InitWindow(world.screen.WIDTH, world.screen.HEIGHT, world.screen.TITLE);
     r.SetTargetFPS(world.screen.FPS);
 
     return world;
 };
+
+const isBetween = (point) =>
+    point.selected - Math.abs(point.velocity) <= point.x &&
+    point.x <= point.selected + Math.abs(point.velocity);
 
 const update = (world) => {
     const { circles } = world;
@@ -39,11 +44,13 @@ const update = (world) => {
         world.shuffleCount--;
         balls.shuffleBalls(circles);
     }
+
     balls.update(circles);
 
     for (const circle of circles) {
-        if (circle.x === circle.selected) {
+        if (isBetween(circle)) {
             circle.isTomove = false;
+            circle.x = circle.selected;
         }
     }
 
