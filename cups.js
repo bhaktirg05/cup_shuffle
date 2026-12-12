@@ -28,18 +28,28 @@ const shuffleCups = (circles, pos) => {
 
 const isMovementOn = (circle) => circle.isTomove;
 
-const moveCups = (circles) => {
-    const balls = circles.filter(isMovementOn);
-    balls.forEach((ball) => (ball.x += ball.velocity));
+const moveCups = (cups) => {
+    const cupsToMove = cups.filter(isMovementOn);
+    cupsToMove.forEach((cup) => (cup.x += cup.velocity));
+
     // for (const circle of circles) {
     //     if (circle.isTomove) {
     //         circle.x += circle.velocity;
     //     }
     // }
 };
-
-const update = (balls) => {
-    moveCups(balls);
+const moveBall = (cups, ball) => {
+    ball.x = !cups[ball.selected].isTomove
+        ? cups[ball.selected].selected + ball.radius
+        : cups[ball.selected].x + ball.radius;
+    // ball.y = cups[ball.selected].y + cups[ball.selected].height - ball.radius;
+    ball.velocity = cups[ball.selected].velocity;
+    ball.recWidth = cups[ball.selected].width;
+    ball.recHeight = cups[ball.selected].height;
+};
+const update = (cups, ball) => {
+    moveCups(cups);
+    moveBall(cups, ball);
 };
 
 const drawCups = (world, cup) => {
@@ -63,10 +73,21 @@ const drawCups = (world, cup) => {
     );
 };
 
+const getPositions = ({ screen, noOfCups }) => {
+    const base = Math.floor(screen.WIDTH / noOfCups);
+    const positions = [];
+    for (let i = 1; i <= noOfCups; i++) {
+        positions.push(i * base - base / 2);
+    }
+
+    return positions;
+};
+
 module.exports = {
     shuffleCups,
     getCup,
     moveCups,
     update,
     drawCups,
+    getPositions,
 };
