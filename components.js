@@ -58,19 +58,29 @@ const moveBall = (cups, ball) => {
     ball.recHeight = cups[ball.selected].height;
 };
 
+const handleCupState = (cups) => {
+    for (const cup of cups) {
+        if (m.isBetween(cup)) {
+            cup.isTomove = false;
+            cup.x = cup.selected;
+        }
+    }
+};
+
 const update = (cups, ball) => {
     moveCups(cups);
     moveBall(cups, ball);
+    handleCupState(cups);
 };
 
-const drawCups = (world, cup) => {
+const drawCups = (texture, cup) => {
     r.DrawTexturePro(
-        world.cupTexture,
+        texture,
         {
             x: 0,
             y: 0,
-            width: world.cupTexture.width,
-            height: world.cupTexture.height,
+            width: texture.width,
+            height: texture.height,
         },
         {
             x: cup.x,
@@ -84,14 +94,13 @@ const drawCups = (world, cup) => {
     );
 };
 
-const getPositions = ({ screen, noOfCups }) => {
-    const base = Math.floor(screen.WIDTH / noOfCups);
-    const positions = [];
-    for (let i = 1; i <= noOfCups; i++) {
-        positions.push(i * base - base / 2);
-    }
-
-    return positions;
+const drawBall = (ball) => {
+    r.DrawCircle(
+        ball.x + ball.radius,
+        ball.y - ball.radius,
+        ball.radius,
+        ball.color,
+    );
 };
 
 module.exports = {
@@ -100,6 +109,6 @@ module.exports = {
     moveCups,
     update,
     drawCups,
-    getPositions,
     createCups,
+    drawBall,
 };

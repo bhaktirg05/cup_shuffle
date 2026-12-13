@@ -1,6 +1,7 @@
 const r = require("raylib");
-const c = require("./cups");
+const c = require("./components");
 const m = require("./math");
+const g = require("./game");
 
 const running = () => {
     return !r.WindowShouldClose();
@@ -14,14 +15,18 @@ const createWorld = () => {
             TITLE: "Cup Shuffle",
             FPS: 60,
         },
-        noOfCups: 3,
-        isShuffleOn: false,
-        shuffleCount: 10,
-        isCuplifted: false,
-        correctFlag: 0,
-        gameState: {
+
+        config: { noOfCups: 3, shuffleCount: 3 },
+
+        state: {
             isGameOver: false,
             isGameStarted: false,
+            isShuffleOn: false,
+            isCuplifted: false,
+            result: 0,
+        },
+
+        components: {
             start: {
                 x: 500,
                 y: 600,
@@ -35,120 +40,109 @@ const createWorld = () => {
 const setup = () => {
     const world = createWorld();
     const { WIDTH, HEIGHT, TITLE, FPS } = world.screen;
+    const { components } = world;
 
-    world.positions = c.getPositions(world);
-    const { positions, noOfCups } = world;
+    world.config.positions = g.getPositions(world.screen, world.config);
+    const { positions, noOfCups } = world.config;
 
     const cupY = 220;
     const cupWidth = 150;
     const cupHeight = 180;
-    world.cups = c.createCups(cupY, cupWidth, cupHeight, positions, noOfCups);
+    components.cups = c.createCups(
+        cupY,
+        cupWidth,
+        cupHeight,
+        positions,
+        noOfCups,
+    );
 
-    const randValue = m.random(0, world.cups.length - 1);
-    world.ball = {
+    const randValue = m.random(0, components.cups.length - 1);
+    components.ball = {
         selected: randValue,
         radius: 30,
         color: r.RED,
     };
 
-    world.ball.x = positions[randValue] - world.ball.radius;
-    world.ball.y = cupY + cupHeight - world.ball.radius;
+    components.ball.x = positions[randValue] - components.ball.radius;
+    components.ball.y = cupY + cupHeight - components.ball.radius;
 
     r.SetTraceLogLevel(r.LOG_NONE);
     r.InitWindow(WIDTH, HEIGHT, TITLE);
     r.SetTargetFPS(FPS);
 
-    world.cupTexture = r.LoadTexture("./Glossy Red Party Cup Icon.png");
+    components.cupTexture = r.LoadTexture("./Glossy Red Party Cup Icon.png");
+    console.log(world);
 
     return world;
 };
 
-const isToBeginGame = ({ isGameStarted, start }) => {
-    return (
-        !isGameStarted &&
-        r.CheckCollisionPointRec(r.GetMousePosition(), start) &&
-        r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)
+const isBallPresent = (ball, cup) => {
+    return r.CheckCollisionCircleRec(
+        { x: ball.x, y: ball.y },
+        ball.radius,
+        cup,
     );
 };
 
-const update = (world) => {
-    const { cups, positions, gameState, ball } = world;
-    if (isToBeginGame(gameState)) {
-        gameState.isGameStarted = true;
-        cups.forEach((cup) => (cup.y += 80));
-    }
-    if (!gameState.isGameStarted) return;
+const liftCup = (cup, state) => {
+    cup.y -= 50;
+    state.isCuplifted = true;
+};
 
-    // if (!gameState.isGameOver) return;
-    if (world.isShuffleOn && world.shuffleCount) {
-        world.shuffleCount--;
-        c.shuffleCups(cups, positions);
-    }
-
-    for (const circle of cups) {
-        if (m.isBetween(circle)) {
-            circle.isTomove = false;
-            circle.x = circle.selected;
-        }
-    }
-
-    c.update(cups, world.ball);
-
-    world.isShuffleOn =
-        cups.every((circle) => circle.isTomove === false) &&
-        world.shuffleCount !== 0;
-
-    if (!r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT) || world.isShuffleOn)
-        return;
-
-    for (const cup of cups) {
-        if (
-            r.CheckCollisionPointRec(r.GetMousePosition(), cup) &&
-            !world.isCuplifted
-        ) {
-            cup.y -= 50;
-            world.isCuplifted = true;
-            world.correctFlag = r.CheckCollisionCircleRec(
-                { x: ball.x, y: ball.y },
-                ball.radius,
-                cup,
-            )
-                ? 1
-                : -1;
-        }
+const storeResultOfLiftedCup = (cup, state, ball) => {
+    if (
+        r.CheckCollisionPointRec(r.GetMousePosition(), cup) &&
+        !state.isCuplifted
+    ) {
+        liftCup(cup, state);
+        state.result = isBallPresent(ball, cup) ? 1 : -1;
     }
 };
 
+const drawStart = (start) => {
+    r.DrawRectangleRounded(start, 0.5, 10, r.YELLOW);
+    r.DrawText("START", start.x + 25, start.y + 20, 40, r.BLACK);
+};
+
+const update = ({ components, state, config }) => {
+    const { cups, ball } = components;
+    const { shuffleCount, positions } = config;
+    if (g.isToBeginGame(state.isGameStarted, components)) {
+        g.setStartingState(state, cups);
+    }
+    if (!state.isGameStarted) return;
+
+    // if (!gameState.isGameOver) return;
+    if (state.isShuffleOn && shuffleCount) {
+        config.shuffleCount--;
+        c.shuffleCups(cups, positions);
+    }
+    c.update(cups, ball);
+
+    g.setShuffleState(state, cups, shuffleCount);
+
+    if (!r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT) || state.isShuffleOn)
+        return;
+    cups.forEach((cup) => storeResultOfLiftedCup(cup, state, ball));
+};
+
 const draw = (world) => {
-    const { cups, gameState, ball, correctFlag } = world;
-    const { start } = gameState;
+    const { isGameStarted, result } = world.state;
+    const { start, cups, ball, cupTexture } = world.components;
 
     r.BeginDrawing();
     r.ClearBackground(r.WHITE);
 
-    if (!gameState.isGameStarted) {
-        r.DrawRectangleRounded(start, 0.5, 10, r.YELLOW);
-        r.DrawText("START", start.x + 25, start.y + 20, 40, r.BLACK);
+    if (!isGameStarted) {
+        drawStart(start);
     }
 
-    r.DrawCircle(
-        ball.x + ball.radius,
-        ball.y - ball.radius,
-        ball.radius,
-        ball.color,
-    );
+    c.drawBall(ball);
 
     cups.forEach((cup) => {
-        c.drawCups(world, cup);
+        c.drawCups(cupTexture, cup);
     });
-
-    if (correctFlag === 1) {
-        r.DrawText("CORRECT", 300, 100, 100, r.GREEN);
-    }
-
-    if (correctFlag === -1) {
-        r.DrawText("WRONG", 300, 100, 100, r.RED);
-    }
+    g.drawResult(result);
 
     r.EndDrawing();
 };
