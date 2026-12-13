@@ -1,6 +1,7 @@
 const r = require("raylib");
+const m = require("./math");
 
-const getCup = (x, y, width, height, color) => {
+const getCup = (x, y, width, height) => {
     return {
         x: x - width / 2,
         y: y - height / 2,
@@ -9,19 +10,27 @@ const getCup = (x, y, width, height, color) => {
         selected: 150,
         velocity: 1,
         isTomove: false,
-        color,
     };
+};
+
+const createCups = (cupY, cupWidth, cupHeight, positions, noOfCups) => {
+    const cups = [];
+
+    for (let i = 0; i < noOfCups; i++) {
+        cups.push(getCup(positions[i], cupY, cupWidth, cupHeight));
+    }
+    return cups;
 };
 
 const shuffleCups = (circles, pos) => {
     const positions = [...pos];
 
     circles.forEach((circle) => {
-        const value = r.GetRandomValue(0, positions.length - 1);
+        const value = m.random(0, positions.length - 1);
         circle.selected = positions[value] - circle.width / 2;
         positions.splice(value, 1);
 
-        circle.velocity = Math.sign(circle.selected - circle.x) * 3;
+        circle.velocity = Math.sign(circle.selected - circle.x) * 7;
         circle.isTomove = true;
     });
 };
@@ -38,15 +47,17 @@ const moveCups = (cups) => {
     //     }
     // }
 };
+
 const moveBall = (cups, ball) => {
     ball.x = !cups[ball.selected].isTomove
-        ? cups[ball.selected].selected + ball.radius
+        ? cups[ball.selected].selected + ball.radius + ball.radius / 2
         : cups[ball.selected].x + ball.radius;
-    // ball.y = cups[ball.selected].y + cups[ball.selected].height - ball.radius;
+
     ball.velocity = cups[ball.selected].velocity;
     ball.recWidth = cups[ball.selected].width;
     ball.recHeight = cups[ball.selected].height;
 };
+
 const update = (cups, ball) => {
     moveCups(cups);
     moveBall(cups, ball);
@@ -90,4 +101,5 @@ module.exports = {
     update,
     drawCups,
     getPositions,
+    createCups,
 };
