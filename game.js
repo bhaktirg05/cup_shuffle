@@ -1,12 +1,17 @@
 const r = require("raylib");
 
-const drawResult = (result) => {
+const drawStart = (start, level) => {
+    r.DrawRectangleRounded(start, 0.5, 10, r.YELLOW);
+    r.DrawText("START", start.x + 25, start.y + 20, 40, r.BLACK);
+};
+
+const drawResult = (result, { correctImg, wrongImg }) => {
     if (result === 1) {
-        r.DrawText("CORRECT", 300, 100, 100, r.GREEN);
+        r.DrawTextureEx(correctImg, { x: 400, y: 50 }, 0, 0.2, r.WHITE);
     }
 
     if (result === -1) {
-        r.DrawText("WRONG", 300, 100, 100, r.RED);
+        r.DrawTextureEx(wrongImg, { x: 400, y: 50 }, 0, 0.2, r.WHITE);
     }
 };
 
@@ -39,6 +44,7 @@ const setShuffleState = (state, cups, shuffleCount) => {
 };
 
 module.exports = {
+    drawStart,
     drawResult,
     getPositions,
     isToBeginGame,

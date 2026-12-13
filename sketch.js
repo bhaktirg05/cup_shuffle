@@ -16,7 +16,7 @@ const createWorld = () => {
             FPS: 60,
         },
 
-        config: { noOfCups: 3, shuffleCount: 3 },
+        config: { noOfCups: 3, shuffleCount: 7 },
 
         state: {
             isGameOver: false,
@@ -24,6 +24,7 @@ const createWorld = () => {
             isShuffleOn: false,
             isCuplifted: false,
             result: 0,
+            level: 1,
         },
 
         components: {
@@ -48,22 +49,24 @@ const setup = () => {
     const cupY = 220;
     const cupWidth = 150;
     const cupHeight = 180;
+    const velocity = 10;
     components.cups = c.createCups(
         cupY,
         cupWidth,
         cupHeight,
         positions,
         noOfCups,
+        velocity,
     );
 
-    const randValue = m.random(0, components.cups.length - 1);
+    const rdmValue = m.random(0, components.cups.length - 1);
     components.ball = {
-        selected: randValue,
+        selected: rdmValue,
         radius: 30,
         color: r.RED,
     };
 
-    components.ball.x = positions[randValue] - components.ball.radius;
+    components.ball.x = positions[rdmValue] - components.ball.radius;
     components.ball.y = cupY + cupHeight - components.ball.radius;
 
     r.SetTraceLogLevel(r.LOG_NONE);
@@ -71,59 +74,38 @@ const setup = () => {
     r.SetTargetFPS(FPS);
 
     components.cupTexture = r.LoadTexture("./Glossy Red Party Cup Icon.png");
-    console.log(world);
+    components.correctImg = r.LoadTexture("./Glossy Green Correct Badge.png");
+    components.wrongImg = r.LoadTexture("./Glossy 3D Wrong Text.png");
 
     return world;
 };
 
-const isBallPresent = (ball, cup) => {
-    return r.CheckCollisionCircleRec(
-        { x: ball.x, y: ball.y },
-        ball.radius,
-        cup,
-    );
-};
-
-const liftCup = (cup, state) => {
-    cup.y -= 50;
-    state.isCuplifted = true;
-};
-
-const storeResultOfLiftedCup = (cup, state, ball) => {
-    if (
-        r.CheckCollisionPointRec(r.GetMousePosition(), cup) &&
-        !state.isCuplifted
-    ) {
-        liftCup(cup, state);
-        state.result = isBallPresent(ball, cup) ? 1 : -1;
-    }
-};
-
-const drawStart = (start) => {
-    r.DrawRectangleRounded(start, 0.5, 10, r.YELLOW);
-    r.DrawText("START", start.x + 25, start.y + 20, 40, r.BLACK);
-};
-
 const update = ({ components, state, config }) => {
     const { cups, ball } = components;
-    const { shuffleCount, positions } = config;
+    const { positions } = config;
+
+    if (state.result === -1) {
+        state.isGameOver = true;
+    }
+
     if (g.isToBeginGame(state.isGameStarted, components)) {
         g.setStartingState(state, cups);
     }
-    if (!state.isGameStarted) return;
 
-    // if (!gameState.isGameOver) return;
-    if (state.isShuffleOn && shuffleCount) {
+    if (!state.isGameStarted) return;
+    if (state.isGameOver) return;
+
+    if (state.isShuffleOn && config.shuffleCount) {
         config.shuffleCount--;
         c.shuffleCups(cups, positions);
     }
-    c.update(cups, ball);
 
-    g.setShuffleState(state, cups, shuffleCount);
+    c.update(cups, ball);
+    g.setShuffleState(state, cups, config.shuffleCount);
 
     if (!r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT) || state.isShuffleOn)
         return;
-    cups.forEach((cup) => storeResultOfLiftedCup(cup, state, ball));
+    cups.forEach((cup) => c.storeResultOfLiftedCup(cup, state, ball));
 };
 
 const draw = (world) => {
@@ -133,17 +115,20 @@ const draw = (world) => {
     r.BeginDrawing();
     r.ClearBackground(r.WHITE);
 
+    r.DrawRectangle(
+        0,
+        world.screen.HEIGHT / 2,
+        world.screen.WIDTH,
+        world.screen.HEIGHT / 2,
+        r.BROWN,
+    );
     if (!isGameStarted) {
-        drawStart(start);
+        g.drawStart(start, world.state.level);
     }
 
     c.drawBall(ball);
-
-    cups.forEach((cup) => {
-        c.drawCups(cupTexture, cup);
-    });
-    g.drawResult(result);
-
+    c.drawCups(cups, cupTexture);
+    g.drawResult(result, world.components);
     r.EndDrawing();
 };
 

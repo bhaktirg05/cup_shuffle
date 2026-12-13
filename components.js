@@ -1,7 +1,7 @@
 const r = require("raylib");
 const m = require("./math");
 
-const getCup = (x, y, width, height) => {
+const getCup = (x, y, width, height, initialVelocity) => {
     return {
         x: x - width / 2,
         y: y - height / 2,
@@ -10,32 +10,40 @@ const getCup = (x, y, width, height) => {
         selected: 150,
         velocity: 1,
         isTomove: false,
+        initialVelocity,
     };
 };
 
-const createCups = (cupY, cupWidth, cupHeight, positions, noOfCups) => {
+const createCups = (
+    cupY,
+    cupWidth,
+    cupHeight,
+    positions,
+    noOfCups,
+    velocity,
+) => {
     const cups = [];
 
     for (let i = 0; i < noOfCups; i++) {
-        cups.push(getCup(positions[i], cupY, cupWidth, cupHeight));
+        cups.push(getCup(positions[i], cupY, cupWidth, cupHeight, velocity));
     }
     return cups;
 };
 
-const shuffleCups = (circles, pos) => {
+const shuffleCups = (cups, pos) => {
     const positions = [...pos];
 
-    circles.forEach((circle) => {
+    cups.forEach((cup) => {
         const value = m.random(0, positions.length - 1);
-        circle.selected = positions[value] - circle.width / 2;
+        cup.selected = positions[value] - cup.width / 2;
         positions.splice(value, 1);
 
-        circle.velocity = Math.sign(circle.selected - circle.x) * 7;
-        circle.isTomove = true;
+        cup.velocity = Math.sign(cup.selected - cup.x) * cup.initialVelocity;
+        cup.isTomove = true;
     });
 };
 
-const isMovementOn = (circle) => circle.isTomove;
+const isMovementOn = (cup) => cup.isTomove;
 
 const moveCups = (cups) => {
     const cupsToMove = cups.filter(isMovementOn);
@@ -73,7 +81,30 @@ const update = (cups, ball) => {
     handleCupState(cups);
 };
 
-const drawCups = (texture, cup) => {
+const isBallPresent = (ball, cup) => {
+    return r.CheckCollisionCircleRec(
+        { x: ball.x, y: ball.y },
+        ball.radius,
+        cup,
+    );
+};
+
+const liftCup = (cup, state) => {
+    cup.y -= 50;
+    state.isCuplifted = true;
+};
+
+const storeResultOfLiftedCup = (cup, state, ball) => {
+    if (
+        r.CheckCollisionPointRec(r.GetMousePosition(), cup) &&
+        !state.isCuplifted
+    ) {
+        liftCup(cup, state);
+        state.result = isBallPresent(ball, cup) ? 1 : -1;
+    }
+};
+
+const drawCup = (texture, cup) => {
     r.DrawTexturePro(
         texture,
         {
@@ -94,6 +125,12 @@ const drawCups = (texture, cup) => {
     );
 };
 
+const drawCups = (cups, cupTexture) => {
+    cups.forEach((cup) => {
+        drawCup(cupTexture, cup);
+    });
+};
+
 const drawBall = (ball) => {
     r.DrawCircle(
         ball.x + ball.radius,
@@ -111,4 +148,5 @@ module.exports = {
     drawCups,
     createCups,
     drawBall,
+    storeResultOfLiftedCup,
 };
